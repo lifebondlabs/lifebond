@@ -30,7 +30,7 @@ const near=(a,b)=>a>b-20n&&a<b+20n;
  await reverts(()=>fac.setPaused(true),'pause needs the link');
  await tx(pp.setFactory(fac.target));await reverts(()=>mgr.connect(admin).setFactoryPaused(true),'factory only');
  await tx(mgr.setFactory(fac.target));await reverts(()=>mgr.setFactory(admin.address),'linked once');
- const mk=async(i,lends=true)=>{const s=await S(i);await tx(fac.connect(s).createVault(36,u(10000),lends));
+ const mk=async(i,lends=true)=>{const s=await S(i);await tx(fac.connect(s).createVault(36,u(10000),lends,2000));
   const v=new ethers.Contract(await fac.vaultOf(s.address),art('LifeBondVault','LifeBondVault').abi,s);
   await tx(usdc.mint(s.address,u(30000)));await tx(usdc.connect(s).approve(v.target,u(30000)));return[v,s]};
  const other=await S(11);

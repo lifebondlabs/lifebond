@@ -5,7 +5,7 @@ Test version, unaudited. The code in `src/LifeBondVault.sol` is what counts if t
 ## States
 | State | In the code | What can happen |
 | --- | --- | --- |
-| Created | `startedAt == 0` | Down payment (20% of the goal) starts the schedule |
+| Created | `startedAt == 0` | Down payment (10% to 50% of the goal, chosen at creation) starts the schedule |
 | Building | `nextDue() > 0`, not lapsed | Payments, one hardship pause, one partial withdrawal, leave early (3% fee) |
 | Schedule paid, under goal | `totalPaid >= scheduleTotal()` | Can no longer lapse. Can still pay up to the goal or leave |
 | Lapsed | `isLapsed()` | No payments. Leaving costs 5% |
@@ -49,7 +49,7 @@ Math:
 The end date and the goal do not change. `principal` falls in proportion: `principal - amount * principal / balance`.
 
 ## Worked example
-No-lending vault, $10,000 goal, 36 months.
+No-lending vault, $10,000 goal, 36 months, 20% down.
 
 | Step | Value |
 | --- | --- |

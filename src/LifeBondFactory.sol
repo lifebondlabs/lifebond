@@ -11,6 +11,10 @@ interface IClockLink {
 contract LifeBondFactory {
     uint256 public constant MIN_GOAL = 1_000e6;
     uint256 public constant MAX_GOAL = 20_000e6;
+    uint256 public constant MIN_MONTHS = 6;
+    uint256 public constant MAX_MONTHS = 60;
+    uint256 public constant MIN_DOWN_BPS = 1_000;  // down payment: 10% to 50% of the goal,
+    uint256 public constant MAX_DOWN_BPS = 5_000;  // in whole percents
 
     IERC4626 public immutable manager;
     address public immutable admin;   // use a multi-signature wallet
@@ -36,14 +40,15 @@ contract LifeBondFactory {
         publicPool = _pool;
     }
 
-    function createVault(uint256 months, uint256 goal, bool lends) external returns (address vault) {
+    function createVault(uint256 months, uint256 goal, bool lends, uint256 downBps) external returns (address vault) {
         require(!paused, "deposits paused");
         require(IClockLink(address(manager)).factory() == address(this), "not linked");
-        require(months == 36 || months == 48 || months == 60, "term");
+        require(months >= MIN_MONTHS && months <= MAX_MONTHS, "term");
+        require(downBps >= MIN_DOWN_BPS && downBps <= MAX_DOWN_BPS && downBps % 100 == 0, "down payment range");
         require(goal >= MIN_GOAL && goal <= MAX_GOAL, "goal range");
         address old = vaultOf[msg.sender];
         require(old == address(0) || LifeBondVault(old).closed(), "vault exists");
-        vault = address(new LifeBondVault(manager, msg.sender, publicPool, months, goal, period, grace, fault, lends));
+        vault = address(new LifeBondVault(manager, msg.sender, publicPool, months, goal, period, grace, fault, lends, downBps));
         vaultOf[msg.sender] = vault;
         allVaults.push(vault);
         isVault[vault] = true;

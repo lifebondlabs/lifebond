@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/run.js && node test/features.js && node test/v16.js"
+    "test": "node test/run.js && node test/features.js && node test/v16.js && node test/flex.js"
   },
   "keywords": [],
   "author": "",

@@ -6,7 +6,7 @@ A savings vault protocol: members set a goal and build it with monthly payments.
 > Nothing here is an offer of insurance, banking or investment. Funds can be lost.
 
 ## How a vault works
-- Goal of 1,000 to 20,000 (test USD), 20% down, over 36, 48 or 60 months.
+- Goal of 1,000 to 20,000 (test USD), any whole term from 6 to 60 months, and a down payment of 10% to 50% in whole percents. All three are fixed once the vault is created.
 - The member chooses at creation: an **earning** vault (lent out, can gain or lose) or a **no-lending** vault (held, no yield).
 - Earning vaults: the member keeps 50% of yield rising to 80% while building, and 100% after the goal.
 - 1% of the down payment and 2% of monthly payments are held as cash in the rebate reserve. Members who finish can get them back. Not guaranteed (bugs, stablecoin failure).

@@ -30,7 +30,6 @@ interface IClock {
 contract LifeBondVault is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    uint256 public constant DOWN_BPS = 2_000;    // down payment: 20% of the goal
     uint256 public constant POOL_BPS = 200;     // 2% of premiums
     uint256 public constant DOWN_POOL_BPS = 100; // 1% of the down payment
     uint256 public constant EXIT_BPS = 300;     // 3% leaving early
@@ -51,6 +50,7 @@ contract LifeBondVault is ReentrancyGuard {
     address public immutable member;
     address public immutable publicPool;
     bool public immutable lends;     // false: nothing is ever lent
+    uint256 public immutable downBps; // down payment as a share of the goal, chosen at creation
     uint256 public immutable GOAL;   // chosen by the member when the vault is created
     uint256 public immutable DOWN;
     uint256 public immutable START;  // down payment after the pool's share
@@ -96,18 +96,21 @@ contract LifeBondVault is ReentrancyGuard {
     event TakenOver(address heir);
 
     constructor(IERC4626 _manager, address _member, address _pool, uint256 _months, uint256 _goal,
-                uint256 _period, uint256 _grace, uint256 _fault, bool _lends) {
+                uint256 _period, uint256 _grace, uint256 _fault, bool _lends, uint256 _downBps) {
         lends = _lends;
         manager = _manager; token = IERC20(_manager.asset());
         member = _member; publicPool = _pool; months = _months;
         period = _period; grace = _grace; fault = _fault;
         GOAL = _goal;
-        DOWN = _goal * DOWN_BPS / 10_000;
-        START = _goal * DOWN_BPS / 10_000 * (10_000 - DOWN_POOL_BPS) / 10_000;
+        downBps = _downBps;
+        uint256 down = _goal * _downBps / 10_000;
+        DOWN = down;
+        uint256 start = down * (10_000 - DOWN_POOL_BPS) / 10_000;
+        START = start;
         factory = IFactory(msg.sender);
         lastActive = block.timestamp;
-        installment = (_grossFor(_goal - _goal * DOWN_BPS / 10_000 * (10_000 - DOWN_POOL_BPS) / 10_000) + _months - 1) / _months;
-        basePaid = _goal * DOWN_BPS / 10_000;
+        installment = (_grossFor(_goal - start) + _months - 1) / _months;
+        basePaid = down;
     }
 
     modifier onlyMember() { require(msg.sender == owner(), "not your vault"); _; }

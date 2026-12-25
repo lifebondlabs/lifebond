@@ -23,7 +23,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;if(!c)console.log('FAIL',m)};
  const tx=async t=>(await t).wait();
  const reverts=async(fn,m)=>{try{await tx(fn());ok(false,m)}catch{ok(true)}};
  const warp=async s=>{await g.request({method:'evm_increaseTime',params:[s]});await g.request({method:'evm_mine',params:[]})};
- const mk=async(i,months)=>{const s=await S(i);await tx(fac.connect(s).createVault(months,u(10000),true));
+ const mk=async(i,months)=>{const s=await S(i);await tx(fac.connect(s).createVault(months,u(10000),true,2000));
   const v=new ethers.Contract(await fac.vaultOf(s.address),art('LifeBondVault','LifeBondVault').abi,s);
   await tx(usdc.mint(s.address,u(20000)));await tx(usdc.connect(s).approve(v.target,u(20000)));return[v,s]};
  // full run for each term
@@ -39,10 +39,10 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;if(!c)console.log('FAIL',m)};
  await reverts(()=>v.deposit(u(200)),'paused deposit');
  let before=await bal(s.address);await tx(v.withdraw());ok(near(await bal(s.address)-before,1920600000n),'3% exit');await tx(fac.setPaused(false));
  await reverts(()=>v.withdraw(),'double withdraw');
- await tx(fac.connect(s).createVault(36,u(10000),true));ok(true);
+ await tx(fac.connect(s).createVault(36,u(10000),true,2000));ok(true);
  // stranger cannot touch
  [v,s]=await mk(5,48);await tx(v.deposit(u(2000)));
- await reverts(()=>v.connect(admin).withdraw(),'admin withdraw');await reverts(()=>fac.connect(s).createVault(48,u(10000),true),'second vault');
+ await reverts(()=>v.connect(admin).withdraw(),'admin withdraw');await reverts(()=>fac.connect(s).createVault(48,u(10000),true,2000),'second vault');
  // late but inside window: can catch up
  await warp(D+D+3*D-3600);ok(!await v.isLapsed(),'still open');await tx(v.deposit(u(200)));ok(true);
  // lapse and 5%
@@ -99,8 +99,8 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;if(!c)console.log('FAIL',m)};
  let held=0n;const count=await fac.vaultCount();for(let i=0;i<Number(count);i++){const a=await fac.allVaults(i);held+=await new ethers.Contract(a,art('LifeBondVault','LifeBondVault').abi,p).value()}
  ok(count===11n&&held>0n,'vault list '+count);
  // goal range $1,000 to $20,000
- {const gs=await S(0);await reverts(()=>fac.connect(gs).createVault(48,u(999),true),'below range');await reverts(()=>fac.connect(gs).createVault(48,u(20001),true),'above range');
-  for(const G of [5000,12500,20000]){await tx(fac.connect(gs).createVault(36,u(G),true));
+ {const gs=await S(0);await reverts(()=>fac.connect(gs).createVault(48,u(999),true,2000),'below range');await reverts(()=>fac.connect(gs).createVault(48,u(20001),true,2000),'above range');
+  for(const G of [5000,12500,20000]){await tx(fac.connect(gs).createVault(36,u(G),true,2000));
    const w=new ethers.Contract(await fac.vaultOf(gs.address),art('LifeBondVault','LifeBondVault').abi,gs);
    await tx(usdc.mint(gs.address,u(30000)));await tx(usdc.connect(gs).approve(w.target,u(30000)));
    ok(await w.DOWN()===u(G)/5n,'down 20% '+G);await reverts(()=>w.deposit(u(G)/5n-1n),'small down '+G);await tx(w.deposit(await w.DOWN()));
@@ -118,7 +118,7 @@ let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;if(!c)console.log('FAIL',m)};
   await tx(y.withdraw());ok(await y.rebated()===f&&await bal(ys.address)-h>=b+f-5n,'full rebate after total platform loss');
   await reverts(()=>pp.connect(xs).noteFee(u(1)),'stranger note');await reverts(()=>pp.connect(xs).release(u(1)),'stranger release');ok(await bal(pool)>=await pp.reserved(),'reserve covered')}
  // no-lending vault: nothing is lent, losses and yield cannot touch it
- const mkS=async(i,months)=>{const s=await S(i);await tx(fac.connect(s).createVault(months,u(10000),false));
+ const mkS=async(i,months)=>{const s=await S(i);await tx(fac.connect(s).createVault(months,u(10000),false,2000));
   const v=new ethers.Contract(await fac.vaultOf(s.address),art('LifeBondVault','LifeBondVault').abi,s);
   await tx(usdc.mint(s.address,u(20000)));await tx(usdc.connect(s).approve(v.target,u(20000)));return[v,s]};
  {const[v,s]=await mkS(14,36);const m0=await mgr.totalAssets();await tx(v.deposit(u(2000)));
