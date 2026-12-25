@@ -59,21 +59,28 @@ const near=(a,b)=>a>b-20n&&a<b+20n;
  // part-paid and paid-ahead members keep their credit; a loss cannot trap anyone
  {const[v]=await open(12,10000,false);await tx(v.deposit(u(2000)));const i0=await v.installment();await tx(v.deposit(i0*5n/2n));const d=await v.nextDue();
   await tx(v.withdrawPart(u(500)));ok(await v.nextDue()===d&&await v.baseCount()===2n,'credit kept');let n=0;while(!await v.matured()&&n<50){await tx(v.deposit(await v.installment()));n++}ok(await v.matured()&&n<=34,'finishes on time '+n)}
- {const[v]=await open(13,10000,false);await tx(v.deposit(u(2000)));const i0=await v.installment();await tx(v.deposit(i0*35n));
-  await tx(v.withdrawPart((await v.balance())/4n));ok(await v.installment()>i0*10n,'one payment left takes it all');await tx(v.deposit(await v.installment()));ok(await v.matured(),'done')}
+ // at least 6 payments must be left: 6 is allowed, 5 is refused
+ {const[v]=await open(13,10000,false);await tx(v.deposit(u(2000)));await tx(v.deposit(await v.installment()*30n));
+  await tx(v.withdrawPart((await v.balance())/4n));ok(await v.partUsed(),'allowed with 6 left')}
+ {const[v]=await open(14,10000,false);await tx(v.deposit(u(2000)));await tx(v.deposit(await v.installment()*31n));const i0=await v.installment();
+  await reverts(()=>v.withdrawPart(u(100)),'refused with 5 left');ok(!await v.partUsed()&&await v.installment()===i0,'nothing changed')}
+ // the worked example in STATES.md
+ {const[v,s]=await open(15,10000,false);await tx(v.deposit(u(2000)));ok(await v.installment()===227324264n,'example payment');for(let k=0;k<6;k++)await tx(v.deposit(await v.installment()));
+  ok(await v.balance()===3316666674n,'example balance');const h=await bal(s.address);await tx(v.withdrawPart(u(800)));
+  ok(await bal(s.address)-h===u(776),'example payout');ok(await v.installment()===254535149n,'example new payment')}
  // backup wallet
  {const[v,s]=await open(5,5000);const k=await S(6),x=v.connect(k);await tx(v.deposit(u(1000)));
   await reverts(()=>x.requestTakeover(),'no backup set');await reverts(()=>v.connect(other).setBackup(other.address),'owner only');await reverts(()=>v.setBackup(s.address),'not yourself');
-  await tx(v.setBackup(k.address));await reverts(()=>x.requestTakeover(),'owner active');await warp(11*M);await reverts(()=>x.requestTakeover(),'too soon');await warp(M+5);
+  await tx(v.setBackup(k.address));await reverts(()=>x.requestTakeover(),'owner active');await warp(11*M);await reverts(()=>x.requestTakeover(),'too soon');await warp(M+600);
   await reverts(()=>v.connect(other).requestTakeover(),'backup only');await tx(x.requestTakeover());await reverts(()=>x.takeover(),'must wait');
   await tx(v.checkIn());ok(await v.takeoverAt()===0n,'check-in cancels');await warp(2*M);await reverts(()=>x.takeover(),'cancelled');
-  await warp(10*M+5);await tx(x.requestTakeover());await warp(M+5);
+  await warp(10*M+600);await tx(x.requestTakeover());await warp(M+5);
   ok(await v.isLapsed(),'quiet vault has lapsed');await tx(v.connect(other).closeLapsed());ok(await v.takeoverAt()>0n,'closing does not cancel');
   await tx(x.takeover());ok(await v.owner()===k.address&&!await v.autopay(),'taken over');
   await reverts(()=>v.withdraw(),'old owner out');const h=await bal(k.address),old=await bal(s.address),cash=await v.value();await tx(x.withdraw());
   ok(await bal(k.address)-h===cash&&await bal(s.address)===old,'backup receives the money, no second fee')}
  // a backup on a finished vault gets the holdback
- {const[v,s]=await open(7,1000);const k=await S(8);await tx(v.deposit(u(1000)*0n+u(200)));await finish(v);await tx(v.setBackup(k.address));await warp(12*M+5);
+ {const[v,s]=await open(7,1000);const k=await S(8);await tx(v.deposit(u(1000)*0n+u(200)));await finish(v);await tx(v.setBackup(k.address));await warp(12*M+600);
   await tx(v.connect(k).requestTakeover());await warp(M+5);await tx(v.connect(k).takeover());const h=await bal(k.address),b=await v.balance(),f=await v.poolFees();
   await tx(v.connect(k).withdraw());ok(near(await bal(k.address)-h,b+f),'heir gets balance and holdback')}
  // closed vaults can never take holdbacks twice after a write-off

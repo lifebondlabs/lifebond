@@ -41,6 +41,7 @@ contract LifeBondVault is ReentrancyGuard {
     uint256 private constant DUST = 10;         // rounding allowance (0.00001)
     uint256 public constant PAUSE_PERIODS = 3;  // one hardship pause: 3 payment periods
     uint256 public constant PART_MAX_BPS = 2_500;   // one partial withdrawal: up to 25%
+    uint256 public constant PART_MIN_LEFT = 6;      // only with at least 6 payments left
     uint256 public constant IDLE_PERIODS = 12;      // backup may ask after 12 quiet periods
     uint256 public constant TAKEOVER_PERIODS = 1;   // then the owner has 1 period to cancel
 
@@ -249,7 +250,8 @@ contract LifeBondVault is ReentrancyGuard {
     }
 
     /// Once per vault: take out up to 25% of the balance for a 3% fee on that amount.
-    /// The goal and end date stay the same; the remaining payments rise to cover it.
+    /// Needs at least 6 payments left. The goal and end date stay the same; the
+    /// remaining payments rise to cover it.
     function withdrawPart(uint256 amount) external onlyMember nonReentrant {
         require(!partUsed, "already used");
         require(nextDue() != 0 && !isLapsed(), "not available");
@@ -264,6 +266,7 @@ contract LifeBondVault is ReentrancyGuard {
         // Spread the amount over the payments that are left, so the end date stays.
         uint256 done = baseCount + (totalPaid - basePaid) / installment;
         uint256 left = months - done;
+        require(left >= PART_MIN_LEFT, "under 6 payments left");
         basePaid += (done - baseCount) * installment;
         baseCount = done;
         installment += (_grossFor(amount) + left - 1) / left;

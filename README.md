@@ -19,7 +19,7 @@ A savings vault protocol: members set a goal and build it with monthly payments.
 - After a write-off, an earning vault that has not lapsed pays no exit fee and gets its rebate fees back.
 - Deployment must call `LendingManager.setFactory(factory)`; vaults cannot be created without it.
 
-- **Partial withdrawal:** once per vault, up to 25% of the balance, 3% fee; remaining installments rise so the end date stays.
+- **Partial withdrawal:** once per vault, up to 25% of the balance, 3% fee, only with at least 6 payments left; remaining installments rise so the end date stays. Full rules and a worked example: [STATES.md](STATES.md).
 - **Recovery wallet** (`backup` in the code): after 12 quiet periods it can request the vault, and takes control one period later unless the owner acts. A recovery wallet is a technical access setting, not a will, trust or beneficiary designation. It does not decide who legally owns the money.
 - Goals run from 1,000 to 20,000.
 
